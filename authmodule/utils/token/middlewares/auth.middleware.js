@@ -1,34 +1,48 @@
+import jwt from "jsonwebtoken";
 
-
-
-
-
-export const decodeToken = async(authorizatrion) => {
-  if(!authorization . starts with("bearer")){
-return BadRequestException("InValidAuthintication")
+export const decodeToken = async (authorization) => {
+  // تشيك: هل التوكن بادئ بكلمة Bearer؟
+  if (!authorization.startsWith("Bearer")) {
+    return BadRequestException("InValidAuthintication");
   }
-const token = authorization.split(" ")[1]
-if(!token){
-    return BadRequestException("In_Valid authintication")
-}
-const payload = verfiytoken (token, proccess.env.SECRET_KEY)
 
-const user_id = payload_id//ده اللي بشيل فيه payload 
-//و كمان جواه ال id اللي عملت بيه login
+  // قص الكلمة الزيادة واطلع بالتوكن الصافي
+  const token = authorization.split(" ")[1];
+  if (!token) {
+    return BadRequestException("In_Valid authintication");
+  }
 
-    const payload = verifyToken(token, proccess.env.SECRET_KEY)
-    const userId = payload._id
-    const user = await user.findById(id)
-    if(!user){
-        return NotFoundExpection("user not found")
-    }
-    return{ user }
-}
+  // فك التشفير بتاع التوكن بمفتاح السيرفر
+  const payload = jwt.verify(token, process.env.SECRET_KEY);
+  // استخراج الـ ID اللي كنا دافنينه جوه التوكن
+  const userId = payload._id;
 
+  // روح هات اليوزر ده من الداتا بيز بالـ ID بتاعه
+  const user = await User.findById(userId);
+  if (!user) {
+    return NotFoundException("user not found");
+  }
 
-export const middleware = async(req,res,next)=>{
-  const authorization = req.headers.authorization
-const {user} = decodeToken(authorization)
-    req.user = user
-    next()
-}
+  // رجّع اليوزر النضيف اللي لقيناه
+  return { user };
+};
+
+export const middleware = async (req, res, next) => {
+  // لقط التوكن اللي جاي في الـ headers من بره
+  const authorization = req.headers.authorization;
+  // ابعته للدالة اللي فوق واستناها تفك شفرته وتجيب اليوزر
+  const { user } = await decodeToken(authorization);
+  // احقن اليوزر جوه الـ req عشان الكل يشوفه بعد كدا
+  req.user = user;
+  // اديله الضوء الأخضر يعدي للمرحلة اللي بعدها
+  next();
+};
+
+export const authorization = (roles = []) => {
+  return (req, res, next) => {
+    // اطبع الأدوار المسموح ليها تدخل عشان تتأكد منها
+    console.log({ roles });
+    // عدّي الطلب للخطوة الجاية
+    next();
+  };
+};

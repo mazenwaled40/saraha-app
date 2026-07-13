@@ -25,7 +25,8 @@ const userschema = new schema (
 
         password:{
             type:String,
-            required:true,
+            required: function () {
+      return this.provider === "system";
             minlength:10      
         },
         gender: {
@@ -44,9 +45,20 @@ const userschema = new schema (
             type: date,
         }
 
-
-
-
+        role:{
+            type: Number,
+            enum: Object.values(role.enum),
+            defualt: RoleEnum.USER,
+        }
+        phone: {
+            type: String,
+            requird: true,
+        }
+        provider: {
+            type: Number,
+            enum: Object.values(provider.enum),
+            defualt: providersEnum.SYSTEM,
+        }
 
     } ,
     {
